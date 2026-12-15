@@ -8,34 +8,25 @@ import json
 #Si es que el mensaje contiene body este se guarda en el diccionario con key 'body' y el contenido
 # se guarda en bytes, es decir, sin hacerle decode() 
 def parse_HTTP_message(http_message: bytes):
-    # separamos el mensaje por linea, de haber body este quedaria 
-    # como ultimo elemento de la lista
-    message_split = http_message.split(b'\r\n')  
+    # separamos head del body
+    message_split = http_message.split(b'\r\n\r\n')  
+    head = message_split[0].split(b'\r\n')
+    body = message_split[1]
 
-    messageHTTP = dict()
-    messageHTTP['start_line'] = message_split[0].decode()
+    HTTP_message = dict()
+    HTTP_message['start_line'] = head[0].decode()
 
-    i = 1
-    is_head, is_body = True, False
-    while i < len(message_split):
-        # Body del mensaje HTTP se guarda en bytes
-        if is_body and message_split[i] != b'':
-            messageHTTP['body'] = message_split[i]
+    for header in head[1:]:
+        header_decoded = header.decode()
+        header_split = header_decoded.split(': ')
+        header_name = header_split[0]
+        header_content = header_split[1].strip()
+        HTTP_message[header_name] = header_content
 
-        # Header del mensaje HTTP
-        if is_head and message_split[i] != b'':
-            message_decoded = message_split[i].decode()
-            header_split = message_decoded.split(': ')
-            nameHeader = header_split[0]
-            contentHeader = header_split[1].strip()
-            messageHTTP[nameHeader] = contentHeader
-            i += 1
+    if len(body) > 0:
+        HTTP_message['body'] = body
 
-        else:
-            is_head, is_body = False, True
-            i += 1
-
-    return messageHTTP
+    return HTTP_message
 
 #Recibe un mensaje HTTP guardado en un diccionario (mismo formato del que la funcion parse_HTTP_message retorna)
 # y lo convierte en un mensaje HTTP en bytes
