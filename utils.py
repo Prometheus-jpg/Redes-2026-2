@@ -1,10 +1,20 @@
-#Recibe un mensaje HTTP en bytes y lo transforma a un diccionario
-#La primera linea del HEAD se guarda con la key 'start_line', mientras que los demas headers
-# se guardan en el diccionario con la key siendo el nombre del header y el valor el contenido de este,
-# a todos los headers se les hace decode() para gaurdarlos como string
-#Si es que el mensaje contiene body este se guarda en el diccionario con key 'body' y el contenido
-# se guarda en bytes, es decir, sin hacerle decode() 
+
 def parse_HTTP_message(http_message: bytes):
+    """ Recibe un mensaje HTTP en bytes y lo transforma a un diccionario.\n
+        
+        La primera linea del HEAD se guarda con la key 'start_line', mientras que los demas headers
+        se guardan en el diccionario con la key siendo el nombre del header y el valor el contenido de este,
+        a todos los headers se les hace decode() para gaurdarlos como string.\n
+
+        Si es que el mensaje contiene body este se guarda en el diccionario con key 'body' y el contenido
+        se guarda en bytes, es decir, sin hacerle decode() 
+
+        Args:
+            http_message (bytes): mensaje HTTP en bytes
+
+        Returns:
+            diccionario con el mensaje
+    """
     # separamos head del body
     message_split = http_message.split(b'\r\n\r\n')  
     head = message_split[0].split(b'\r\n')
@@ -26,9 +36,16 @@ def parse_HTTP_message(http_message: bytes):
     return HTTP_message
 
 
-#Recibe un mensaje HTTP guardado en un diccionario (mismo formato del que la funcion parse_HTTP_message retorna)
-# y lo convierte en un mensaje HTTP en bytes
-def create_HTTP_message(http_message_parsed):
+def create_HTTP_message(http_message_parsed: dict):
+    """ Recibe un mensaje HTTP guardado en un diccionario (mismo formato del que la funcion parse_HTTP_message retorna)
+        y lo convierte en un mensaje HTTP en bytes.
+
+        Args:
+            http_message_parsed (dict): mensaje HTTP guardado en un diccionario
+
+        Returns:
+            mensaje HTTP en bytes
+    """
     # variable que guardar el mensaje HTTP
     final_message = b''
 
@@ -54,19 +71,27 @@ def create_HTTP_message(http_message_parsed):
     return final_message
 
 
-# El tamaño del buffer puede ser menor que el largo del mensaje por lo que nos aseguramos de 
-# tenerlo completo, primero vemos si en el mensaje recibido tenemos el final del head (\r\n\r\n),
-# luego si es que hay body ocupamos el header Content-length para asegurarnos de tenerlo completo
-def recv_message(new_socket, buff_size):
-    message = new_socket.recv(buff_size)
+def recv_message(socket, buff_size: int):
+    """ El tamaño del buffer puede ser menor que el largo del mensaje por lo que nos aseguramos de 
+        tenerlo completo, primero vemos si en el mensaje recibido tenemos el final del head (),
+        luego si es que hay body ocupamos el header Content-length para asegurarnos de tenerlo completo.
+
+        Args:
+            socket (socket): objeto de tipo socket en donde se recibira el mensaje
+            buff_size (int): tamaño del buffer que se recibira por el socket
+
+        Returns:
+            mensaje HTTP completo ya parseado
+    """
+    message = socket.recv(buff_size)
             
     while message.find(b'\r\n\r\n') == -1:
-        message += new_socket.recv(buff_size)
+        message += socket.recv(buff_size)
 
     parsed = parse_HTTP_message(message)
     if 'Content-Length' in parsed.keys():
         while len(parsed['body']) < int(parsed['Content-Length']):
-            message += new_socket.recv(buff_size)
+            message += socket.recv(buff_size)
             parsed = parse_HTTP_message(message)
 
     return parsed
