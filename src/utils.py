@@ -57,6 +57,7 @@ def fragment_IP_packet(IP_packet: bytes, MTU: int):
     if size_packet <= MTU:
         res.append(IP_packet)
     else:
+        initial_flag = parsed.FLAG
         message_og = parsed.message
         initial_offset = parsed.offset
         total_size = parsed.size
@@ -68,7 +69,7 @@ def fragment_IP_packet(IP_packet: bytes, MTU: int):
             parsed.message = message_og[lo:hi]
             parsed.size = len(parsed.message)
             parsed.offset = initial_offset + lo
-            parsed.FLAG = 1 if i < n_fragment-1 else 0 # FLAG=0 si es el ultimo fragmento
+            parsed.FLAG = 1 if i < n_fragment-1 else initial_flag # FLAG=0 si es el ultimo fragmento
             res.append(packetIP.create_packet(parsed))
         
     return res
